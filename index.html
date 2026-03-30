@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root { --main-color: #e67e22; --bg-color: #f0f2f5; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif; 
+            background-color: var(--tg-theme-bg-color, var(--bg-color)); 
+            color: var(--tg-theme-text-color, #222); 
+            margin: 0; padding: 15px; 
+        }
+        h2 { text-align: center; color: var(--main-color); margin-bottom: 20px; }
+        
+        /* Сетка 3x3 */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* 3 колонки */
+            gap: 10px;
+            padding-bottom: 100px; /* Место для кнопки */
+        }
+        
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .card img {
+            width: 100%;
+            aspect-ratio: 1/1;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #eee;
+        }
+        
+        .title {
+            font-size: 0.85em;
+            font-weight: bold;
+            margin: 8px 0 4px 0;
+            height: 34px; /* Чтобы названия были в одну линию */
+            overflow: hidden;
+        }
+        
+        .price {
+            color: var(--main-color);
+            font-size: 0.8em;
+            margin-bottom: 8px;
+        }
+        
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+        
+        .btn-add {
+            background: var(--main-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            width: 24px;
+            height: 24px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        
+        .count { font-weight: bold; font-size: 0.9em; }
+
+        /* Кнопка Оформить (Proceed) */
+        .proceed-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 5%;
+            width: 90%;
+            background-color: #2ecc71;
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            cursor: pointer;
+            display: none; /* Скрыта, пока корзина пуста */
+        }
+    </style>
+</head>
+<body>
+    <h2>KINZA FROZEN FOOD 🥟</h2>
+    <div class="grid-container" id="productList"></div>
+    <button class="proceed-btn" id="proceedBtn" onclick="sendOrder()">ОФОРМИТЬ ЗАКАЗ</button>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+
+        const products = [
+            { id: 1, name: "Пельмени", price: 16000, img: "img/pelmeni.jpg" },
+            { id: 2, name: "Вареники с Картошкой", price: 12000, img: "img/vareniki_k.jpg" },
+            { id: 3, name: "Вареники с Творогом", price: 16000, img: "img/vareniki_t.jpg" },
+            { id: 4, name: "Вареники с Вишней", price: 14000, img: "img/vareniki_v.jpg" },
+            { id: 5, name: "Манты", price: 15000, img: "img/manty.jpg" },
+            { id: 6, name: "Буузы", price: 20000, img: "img/buuzy.jpg" }
+        ];
+
+        let cart = {};
+
+        function render() {
+            const container = document.getElementById('productList');
+            container.innerHTML = products.map(p => `
+                <div class="card">
+                    <img src="${p.img}" onerror="this.src='https://via.placeholder.com/100?text=Food'">
+                    <div class="title">${p.name}</div>
+                    <div class="price">${p.price.toLocaleString()}₩</div>
+                    <div class="controls">
+                        <button class="btn-add" onclick="changeQty(${p.id}, -1)">-</button>
+                        <span class="count">${cart[p.id] || 0}</span>
+                        <button class="btn-add" onclick="changeQty(${p.id}, 1)">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function changeQty(id, delta) {
+            cart[id] = (cart[id] || 0) + delta;
+            if (cart[id] <= 0) delete cart[id];
+            
+            let totalItems = Object.values(cart).reduce((a, b) => a + b, 0);
+            const btn = document.getElementById('proceedBtn');
+            btn.style.display = totalItems > 0 ? 'block' : 'none';
+            
+            render();
+        }
+
+        function sendOrder() {
+            const orderData = products.filter(p => cart[p.id]).map(p => ({
+                name: p.name,
+                qty: cart[p.id],
+                price: p.price
+            }));
+            tg.sendData(JSON.stringify(orderData));
+            tg.close();
+        }
+
+        render();
+    </script>
+</body>
+</html>
